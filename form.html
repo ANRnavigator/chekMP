@@ -421,25 +421,23 @@
             btn.innerText = "Отправить данные";
         });
 
-    // Ждем, пока все строки отправятся
+        // Ждем, пока все строки отправятся
     Promise.all(sendPromises)
         .then(responses => {
-            if (responses.every(res => res.ok)) {
-                localStorage.removeItem('mp_draft');
-                document.getElementById('successModal').classList.add('active');
-            } else {
-                alert('Ошибка при отправке некоторых данных. Попробуйте еще раз.');
-            }
+            // Поскольку мы используем mode: 'no-cors', мы не можем прочитать статус ответа.
+            // Но если запрос не упал с ошибкой сети, значит данные ушли в Google.
+            localStorage.removeItem('mp_draft');
+            document.getElementById('successModal').classList.add('active');
         })
         .catch(error => {
             console.error('Ошибка отправки:', error);
-            alert('Не удалось отправить данные. Проверьте соединение и попробуйте снова.');
+            alert('Не удалось отправить данные. Проверьте интернет-соединение и попробуйте снова.');
         })
         .finally(() => {
+            const btn = document.getElementById('submitBtn');
             btn.disabled = false;
             btn.innerText = "Отправить данные";
         });
-  }
 
   function closeModal() {
     location.reload(); 
