@@ -396,15 +396,30 @@
             tickets: row.tickets.join(', ')
         };
 
-        return fetch(GAS_WEB_APP_URL, {
+               return fetch(GAS_WEB_APP_URL, {
             method: 'POST',
-            // Хитрость для обхода CORS в Google Apps Script: отправляем как text/plain
+            mode: 'no-cors', // <--- ЭТА СТРОКА ОБЯЗАТЕЛЬНА
             headers: {
                 'Content-Type': 'text/plain;charset=utf-8'
             },
             body: JSON.stringify(payload)
         });
     });
+
+    Promise.all(sendPromises)
+        .then(responses => {
+            localStorage.removeItem('mp_draft');
+            document.getElementById('successModal').classList.add('active');
+        })
+        .catch(error => {
+            console.error('Ошибка отправки:', error);
+            alert('Не удалось отправить данные. Проверьте соединение и попробуйте снова.');
+        })
+        .finally(() => {
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = false;
+            btn.innerText = "Отправить данные";
+        });
 
     // Ждем, пока все строки отправятся
     Promise.all(sendPromises)
