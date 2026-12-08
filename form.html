@@ -380,15 +380,56 @@
     btn.disabled = true;
     btn.innerText = "Отправка...";
 
-    // --- ОТПРАВКА НА СЕРВЕР ---
-    console.log("Отправка данных:", { manager: manager, date: todayString, data: resultData });
+        // --- ОТПРАВКА В GOOGLE ТАБЛИЦУ ---
+    // Вставьте сюда URL, который вы получили в Шаге 3
+    const GAS_WEB_APP_URL = "ВАШ_URL_ВЕБ_ПРИЛОЖЕНИЯ_ЗДЕСЬ";
 
-    // Очищаем черновик!
-    localStorage.removeItem('mp_draft');
+    // Преобразуем данные в формат, который ждет Google Apps Script
+    // Отправляем данные по каждому кабинету отдельной строкой
+    const sendPromises = resultData.map(row => {
+        const payload = {
+            date: todayString,
+            time: new Date().toLocaleTimeString('ru-RU'),
+            manager: manager,
+            cabinet: row.cabinet,
+            lk_orders: row.lk_orders,
+            lf_orders: row.lf_orders,
+            checked_by: row.checked_by,
+            deviation: row.deviation,
+            tickets: row.tickets.join(', ') // Объединяем тикеты в одну строку
+        };
 
-    // Показываем окно успеха
-    document.getElementById('successModal').classList.add('active');
-  }
+        return fetch(GAS_WEB_APP_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload)
+        });
+    });
+
+    // Ждем, пока все строки отправятся
+    Promise.all(sendPromises)
+        .then(responses => {
+            // Проверяем, что все запросы прошли успешно
+            if (responses.every(res => res.ok)) {
+                // Очищаем черновик только после успешной отправки!
+                localStorage.removeItem('mp_draft');
+                document.getElementById('successModal').classList.add('active');
+            } else {
+                alert('Ошибка при отправке некоторых данных. Попробуйте еще раз.');
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка отправки:', error);
+            alert('Не удалось отправить данные. Проверьте соединение и попробуйте снова.');
+        })
+        .finally(() => {
+            // Возвращаем кнопку в рабочее состояние
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = false;
+            btn.innerText = "Отправить данные";
+        });
 
   // ЖЕСТКАЯ ОЧИСТКА ПРИ ЗАКРЫТИИ ОКНА
   function closeModal() {
