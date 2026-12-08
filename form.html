@@ -396,9 +396,9 @@
             tickets: row.tickets.join(', ')
         };
 
-               return fetch(GAS_WEB_APP_URL, {
+        return fetch(GAS_WEB_APP_URL, {
             method: 'POST',
-            mode: 'no-cors', // <--- ЭТА СТРОКА ОБЯЗАТЕЛЬНА
+            mode: 'no-cors',
             headers: {
                 'Content-Type': 'text/plain;charset=utf-8'
             },
@@ -406,26 +406,9 @@
         });
     });
 
+    // Ждем, пока все строки отправятся
     Promise.all(sendPromises)
         .then(responses => {
-            localStorage.removeItem('mp_draft');
-            document.getElementById('successModal').classList.add('active');
-        })
-        .catch(error => {
-            console.error('Ошибка отправки:', error);
-            alert('Не удалось отправить данные. Проверьте соединение и попробуйте снова.');
-        })
-        .finally(() => {
-            const btn = document.getElementById('submitBtn');
-            btn.disabled = false;
-            btn.innerText = "Отправить данные";
-        });
-
-        // Ждем, пока все строки отправятся
-    Promise.all(sendPromises)
-        .then(responses => {
-            // Поскольку мы используем mode: 'no-cors', мы не можем прочитать статус ответа.
-            // Но если запрос не упал с ошибкой сети, значит данные ушли в Google.
             localStorage.removeItem('mp_draft');
             document.getElementById('successModal').classList.add('active');
         })
@@ -434,10 +417,10 @@
             alert('Не удалось отправить данные. Проверьте интернет-соединение и попробуйте снова.');
         })
         .finally(() => {
-            const btn = document.getElementById('submitBtn');
             btn.disabled = false;
             btn.innerText = "Отправить данные";
         });
+  }
 
   function closeModal() {
     location.reload(); 
