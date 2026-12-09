@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Чек-лист М3 (FBO, Аналитика и Цены)</title>
 <style>
   :root { --primary: #1e3a8a; --accent: #0ea5a4; --danger: #dc2626; --success: #16a34a; --bg: #f8fafc; --border: #e2e8f0; }
@@ -29,7 +30,7 @@
   .add-ticket-btn { padding: 8px; font-size: 13px; background: white; color: var(--danger); border: 1px dashed var(--danger); border-radius: 6px; cursor: pointer; width: 100%; margin-top: 4px;}
   .submit-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 15px 40px; display: flex; justify-content: flex-end; gap: 20px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
   .submit-btn { background: var(--accent); color: white; border: none; padding: 14px 32px; font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer; }
-  .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+  .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; z-index: 100; }
   .modal.active { display: flex; }
   .modal-content { background: white; padding: 30px; border-radius: 12px; text-align: center; }
 </style>
@@ -163,13 +164,13 @@
   }
 
   function toggleP8() { toggleSimple('p8'); }
+  
   function toggleP10() {
     const total = document.getElementById('p10-total').value;
     const active = document.getElementById('p10-active').value;
     if(total === '' || active === '') return;
     // Если активных меньше 90% от общего числа, считаем проблемой
     if (parseInt(active) < parseInt(total) * 0.9) {
-      document.getElementById('p10-status').value = 'error'; // Принудительно
       document.getElementById('card-p10').className = 'section-card has-error'; 
       document.getElementById('status-p10').className = 'status-badge error'; 
       document.getElementById('status-p10').innerText = '❌ Падение продаж'; 
@@ -224,11 +225,20 @@
 
   function submitData() {
     const res = [];
+    
+    // Собираем данные и распределяем значения по колонкам
     ['p22', 'p8', 'p9', 'p10', 'p11'].forEach(id => {
       let st = id === 'p8' ? document.getElementById('p8-status').value : (id === 'p10' ? (document.getElementById('card-p10').classList.contains('has-error')?'error':'ok') : document.getElementById(`${id}-status`).value);
       const t = getTickets(id);
       if(st === 'error' && t.length === 0) return alert(`Укажите тикеты для ${id.toUpperCase()}!`);
-      res.push({ section: id.toUpperCase(), status: st, tickets: t.join(', ') });
+      
+      let val1 = '', val2 = '';
+      if (id === 'p10') {
+          val1 = document.getElementById('p10-total').value;  // Всего товаров
+          val2 = document.getElementById('p10-active').value; // В продаже
+      }
+
+      res.push({ section: id.toUpperCase(), status: st, tickets: t.join(', '), val1: val1, val2: val2 });
     });
 
     document.getElementById('submitBtn').disabled = true;
@@ -236,7 +246,17 @@
 
     Promise.all(res.map(r => fetch(url, {
       method: 'POST', mode: 'no-cors', headers: {'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ date: todayString, time: new Date().toLocaleTimeString('ru-RU'), manager: 'М3', cabinet: r.section, lk_orders: r.status==='ok'?0:1, lf_orders: 0, checked_by: 'М3', deviation: r.status==='error', tickets: r.tickets })
+      body: JSON.stringify({ 
+        date: todayString, 
+        time: new Date().toLocaleTimeString('ru-RU'), 
+        manager: 'М3', 
+        cabinet: r.section, 
+        lk_orders: r.val1, // Для П.10 это "Всего товаров", для остальных пусто
+        lf_orders: r.val2, // Для П.10 это "В продаже", для остальных пусто
+        checked_by: 'М3', 
+        deviation: r.status === 'error', 
+        tickets: r.tickets 
+      })
     }))).then(() => {
       localStorage.removeItem('mp_draft_m3');
       document.getElementById('successModal').classList.add('active');
