@@ -2,432 +2,208 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Сверка заказов ЛК и LF</title>
+<title>Чек-лист М1 (Заказы, FBS, Правообладатели)</title>
 <style>
-  :root { --primary: #1e3a8a; --accent: #0ea5a4; --danger: #dc2626; --success: #16a34a; --warning: #f59e0b; --bg: #f8fafc; --border: #e2e8f0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); margin: 0; padding-bottom: 80px; color: #1e293b; }
-  
-  /* Шапка */
-  .header { background: white; padding: 15px 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+  :root { --primary: #1e3a8a; --accent: #0ea5a4; --danger: #dc2626; --success: #16a34a; --bg: #f8fafc; --border: #e2e8f0; }
+  body { font-family: Arial, sans-serif; background: var(--bg); margin: 0; padding-bottom: 80px; color: #1e293b; }
+  .header { background: white; padding: 15px 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
   .header h1 { margin: 0; font-size: 20px; color: var(--primary); }
-  .draft-btn { background: white; border: 1px solid var(--accent); color: var(--accent); padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; }
-  .draft-btn:hover { background: var(--accent); color: white; }
-  
-  /* Контейнер */
-  .container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
-  
-  /* Блок менеджера */
-  .manager-select { background: white; padding: 20px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
-  .manager-select select { padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #cbd5e1; outline: none; font-weight: bold; }
-
-  /* Сетка кабинетов */
-  .cabinets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 768px) { .cabinets-grid { grid-template-columns: 1fr; } }
-  
-  /* Карточка кабинета */
-  .cabinet-card { background: white; padding: 20px; border-radius: 10px; border: 2px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: all 0.3s ease; position: relative; }
-  .cabinet-card.has-error { border-color: var(--danger); background: #fef2f2; }
-  .cabinet-card.is-ok { border-color: var(--success); background: #f0fdf4; }
-  .cabinet-card.is-skipped { opacity: 0.6; background: #f1f5f9; border-style: dashed; }
-  
-  .cabinet-title { font-weight: 700; color: var(--primary); margin-bottom: 15px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
-  
-  /* Статус */
+  .draft-btn { background: white; border: 1px solid var(--accent); color: var(--accent); padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+  .container { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+  .section-card { background: white; padding: 20px; border-radius: 10px; border: 2px solid var(--border); margin-bottom: 20px; }
+  .section-card.has-error { border-color: var(--danger); background: #fef2f2; }
+  .section-card.is-ok { border-color: var(--success); background: #f0fdf4; }
+  .section-title { font-weight: 700; color: var(--primary); margin-bottom: 15px; display: flex; justify-content: space-between; }
   .status-badge { font-size: 12px; padding: 4px 8px; border-radius: 6px; font-weight: 700; display: none; }
   .status-badge.ok { display: block; background: #dcfce7; color: var(--success); }
   .status-badge.error { display: block; background: #fee2e2; color: var(--danger); }
-
-  /* Поля ввода */
-  .input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .input-row { display: flex; gap: 15px; margin-bottom: 15px; }
   .input-group { flex: 1; }
-  .input-group label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; font-weight: 600; }
-  .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 15px; background: white; }
-  .input-group input:focus, .input-group select:focus { border-color: var(--accent); outline: none; }
-  
-  /* Блок с тикетами */
-  .ticket-field { display: none; margin-top: 10px; animation: fadeIn 0.3s; border-top: 1px solid #fecaca; padding-top: 12px; }
+  .input-group label { display: block; font-size: 13px; color: #64748b; margin-bottom: 6px; font-weight: 600; }
+  .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+  .ticket-field { display: none; margin-top: 10px; border-top: 1px solid #fecaca; padding-top: 12px; }
   .ticket-field.active { display: block; }
-  .ticket-field > label { color: var(--danger); font-weight: 700; font-size: 12px; margin-bottom: 8px; display: block; }
-  
-  .ticket-row { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
-  .ticket-row input { flex: 1; padding: 10px; border: 2px solid var(--danger); border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-  .remove-ticket-btn { width: 38px; height: 38px; flex-shrink: 0; border: 1px solid var(--danger); background: white; color: var(--danger); border-radius: 6px; cursor: pointer; font-size: 18px; font-weight: bold; padding: 0; }
-  .remove-ticket-btn:hover { background: var(--danger); color: white; }
-  
-  .add-ticket-btn { margin-top: 4px; padding: 8px 14px; font-size: 13px; background: white; color: var(--danger); border: 1px dashed var(--danger); border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; }
-  .add-ticket-btn:hover { background: #fee2e2; }
-
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* Кнопка отправки */
-  .submit-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 15px 40px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-  .submit-btn { background: var(--accent); color: white; border: none; padding: 14px 32px; font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
-  .submit-btn:hover { background: #0d9488; }
-  #infoText { font-size: 14px; color: #64748b; font-weight: 500; }
-
-  /* Модальное окно успеха */
-  .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+  .ticket-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .ticket-row input { flex: 1; padding: 10px; border: 2px solid var(--danger); border-radius: 6px; }
+  .remove-ticket-btn { width: 38px; border: 1px solid var(--danger); background: white; color: var(--danger); border-radius: 6px; cursor: pointer; font-weight: bold; }
+  .add-ticket-btn { padding: 8px; font-size: 13px; background: white; color: var(--danger); border: 1px dashed var(--danger); border-radius: 6px; cursor: pointer; width: 100%; margin-top: 4px;}
+  .submit-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 15px 40px; display: flex; justify-content: flex-end; gap: 20px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+  .submit-btn { background: var(--accent); color: white; border: none; padding: 14px 32px; font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+  .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
   .modal.active { display: flex; }
-  .modal-content { background: white; padding: 30px; border-radius: 12px; text-align: center; max-width: 400px; }
-  .modal-content h2 { color: var(--success); margin-top: 0; }
+  .modal-content { background: white; padding: 30px; border-radius: 12px; text-align: center; }
 </style>
 </head>
 <body>
 
 <div class="header">
-  <h1>Сверка заказов (ЛК / LF)</h1>
-  <div style="display: flex; gap: 15px; align-items: center;">
-    <span style="font-size: 14px; color: #64748b;">Дата: <strong id="currentDate"></strong></span>
-    <button class="draft-btn" onclick="saveDraft(true)">💾 Сохранить черновик</button>
-  </div>
+  <h1>Чек-лист М1 (Заказы, FBS, Правообладатели)</h1>
+  <div><span id="currentDate" style="margin-right: 20px; font-size: 14px; color: #64748b;"></span><button class="draft-btn" onclick="saveDraft(true)">💾 Сохранить</button></div>
 </div>
 
 <div class="container">
-  
-  <div class="manager-select">
-    <label style="font-weight: 700;">Основной менеджер:</label>
-    <select id="manager" onchange="onManagerChange()">
-      <option value="">-- Выберите --</option>
-      <option value="М1">М1 (Заказы и Отгрузка)</option>
-      <option value="М2">М2 (Возвраты и Утилизация)</option>
-      <option value="М3">М3 (Аналитика и Цены)</option>
-    </select>
-    <span style="font-size: 14px; color: #64748b; margin-left: auto;">Можно заполнить только свои кабинеты, остальные оставить пустыми</span>
+  <!-- П.1 Сверка заказов -->
+  <div class="section-card" id="card-p1">
+    <div class="section-title">П.1. Сверка заказов (ЛК / LF) <span class="status-badge" id="status-p1"></span></div>
+    <div class="input-row">
+      <div class="input-group"><label>Заказов в ЛК</label><input type="number" id="p1-lk" oninput="calcP1()"></div>
+      <div class="input-group"><label>Заказов в LF</label><input type="number" id="p1-lf" oninput="calcP1()"></div>
+    </div>
+    <div class="ticket-field" id="tickets-p1">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Расхождение! Укажите тикеты:</label>
+      <div class="tickets-list" id="list-p1"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p1')">+ Добавить ссылку</button>
+    </div>
   </div>
 
-  <form id="checkForm">
-    <div class="cabinets-grid" id="cabinetsGrid"></div>
-  </form>
+  <!-- П.2.1 Отгрузка FBS -->
+  <div class="section-card" id="card-p2">
+    <div class="section-title">П.2.1. Отгрузка FBS (LF / доставляется) <span class="status-badge" id="status-p2"></span></div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Статус отгрузки</label>
+        <select id="p2-status" onchange="toggleSimple('p2')">
+          <option value="ok">Всё ОК (100% соответствие)</option>
+          <option value="error">Есть расхождения</option>
+        </select>
+      </div>
+    </div>
+    <div class="ticket-field" id="tickets-p2">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Укажите тикеты:</label>
+      <div class="tickets-list" id="list-p2"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p2')">+ Добавить ссылку</button>
+    </div>
+  </div>
 
+  <!-- П.12 Правообладатели -->
+  <div class="section-card" id="card-p12">
+    <div class="section-title">П.12. Обращения правообладателей <span class="status-badge" id="status-p12"></span></div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Есть ли новые претензии или блокировки?</label>
+        <select id="p12-status" onchange="toggleSimple('p12')">
+          <option value="ok">Нет, всё чисто</option>
+          <option value="error">Да, есть претензии</option>
+        </select>
+      </div>
+    </div>
+    <div class="ticket-field" id="tickets-p12">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Укажите артикулы и номера тикетов/апелляций:</label>
+      <div class="tickets-list" id="list-p12"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p12')">+ Добавить ссылку</button>
+    </div>
+  </div>
 </div>
 
 <div class="submit-bar">
-  <span id="infoText">Введите данные хотя бы по одному кабинету</span>
   <button type="button" class="submit-btn" id="submitBtn" onclick="submitData()">Отправить данные</button>
 </div>
 
 <div class="modal" id="successModal">
   <div class="modal-content">
-    <h2>✅ Данные отправлены!</h2>
-    <p>Форма будет очищена для следующей проверки.</p>
-    <button onclick="closeModal()" style="margin-top: 20px; padding: 10px 20px; border-radius: 6px; border: 1px solid #ccc; cursor: pointer; background: white;">Очистить и закрыть</button>
+    <h2 style="color:var(--success);">✅ Данные отправлены!</h2>
+    <button onclick="location.reload()" style="margin-top: 20px; padding: 10px 20px;">Очистить и закрыть</button>
   </div>
 </div>
 
 <script>
-  const cabinets = [
-    "A_O-YM-FBS", "TTA-YM-FBS", 
-    "A_O-OZ-FBS", "TTA-OZ-FBS", "IGS-OZ-FBS", 
-    "A_O-WB-FBS", "A_O-WB-FBW", "IGS-OZ-FBO"
-  ];
-
-  // Инициализация даты
   const todayString = new Date().toLocaleDateString('ru-RU');
   document.getElementById('currentDate').innerText = todayString;
+  ['p1', 'p2', 'p12'].forEach(id => resetTicketRows(id));
 
-  // Генерация карточек
-  const grid = document.getElementById('cabinetsGrid');
-  cabinets.forEach((cab, index) => {
-    const card = document.createElement('div');
-    card.className = 'cabinet-card is-skipped';
-    card.id = `card-${index}`;
-    card.innerHTML = `
-      <div class="cabinet-title">
-        ${cab}
-        <span class="status-badge" id="status-${index}"></span>
-      </div>
-      
-      <div class="input-row">
-        <div class="input-group">
-          <label>Заказов в ЛК</label>
-          <input type="number" id="lk-${index}" placeholder="0" min="0" oninput="calculateDiff(${index})">
-        </div>
-        <div class="input-group">
-          <label>Заказов в LF</label>
-          <input type="number" id="lf-${index}" placeholder="0" min="0" oninput="calculateDiff(${index})">
-        </div>
-      </div>
+  function calcP1() {
+    const lk = document.getElementById('p1-lk').value;
+    const lf = document.getElementById('p1-lf').value;
+    const card = document.getElementById('card-p1');
+    const badge = document.getElementById('status-p1');
+    const tBlock = document.getElementById('tickets-p1');
 
-      <div class="input-group" style="margin-bottom: 5px;">
-        <label>Кто проверил?</label>
-        <select id="checkedBy-${index}" onchange="calculateDiff(${index})">
-          <option value="">Основной</option>
-          <option value="М1">М1 (Помощь)</option>
-          <option value="М2">М2 (Помощь)</option>
-          <option value="М3">М3 (Помощь)</option>
-        </select>
-      </div>
-
-      <div class="ticket-field" id="ticket-block-${index}">
-        <label>Расхождение! Укажите ссылки на прецеденты:</label>
-        <div class="tickets-list" id="tickets-list-${index}"></div>
-        <button type="button" class="add-ticket-btn" onclick="addTicketRow(${index})">+ Добавить ещё ссылку</button>
-      </div>
-    `;
-    grid.appendChild(card);
-    resetTicketRows(index);
-    
-    card.querySelectorAll('input, select').forEach(el => {
-      el.addEventListener('input', () => saveDraft(false));
-      el.addEventListener('change', () => saveDraft(false));
-    });
-  });
-
-  function onManagerChange() {
-    saveDraft(false);
-  }
-
-  function calculateDiff(index) {
-    const lkInput = document.getElementById(`lk-${index}`);
-    const lfInput = document.getElementById(`lf-${index}`);
-    const card = document.getElementById(`card-${index}`);
-    const statusBadge = document.getElementById(`status-${index}`);
-    const ticketBlock = document.getElementById(`ticket-block-${index}`);
-
-    const lkVal = lkInput.value;
-    const lfVal = lfInput.value;
-
-    // Оба пустые - пропуск
-    if (lkVal === '' && lfVal === '') {
-      card.className = 'cabinet-card is-skipped';
-      statusBadge.className = 'status-badge';
-      ticketBlock.classList.remove('active');
-      return;
-    }
-
-    // Одно пустое - ошибка
-    if (lkVal === '' || lfVal === '') {
-      card.className = 'cabinet-card has-error';
-      statusBadge.className = 'status-badge error';
-      statusBadge.innerText = '⚠️ Заполните оба';
-      ticketBlock.classList.remove('active');
-      return;
-    }
-
-    card.classList.remove('is-skipped');
-    const lk = parseInt(lkVal);
-    const lf = parseInt(lfVal);
-    const diff = Math.abs(lk - lf);
-    const base = Math.max(lk, lf, 1);
-    const percentDiff = (diff / base) * 100;
-
-    if (percentDiff <= 0.1) {
-      card.className = 'cabinet-card is-ok';
-      statusBadge.className = 'status-badge ok';
-      statusBadge.innerText = '✅ Совпадает';
-      ticketBlock.classList.remove('active');
-      resetTicketRows(index);
+    if(lk === '' || lf === '') return;
+    const diff = Math.abs(parseInt(lk) - parseInt(lf));
+    const base = Math.max(parseInt(lk), parseInt(lf), 1);
+    if ((diff / base) * 100 <= 0.1) {
+      card.className = 'section-card is-ok'; badge.className = 'status-badge ok'; badge.innerText = '✅ Совпадает'; tBlock.classList.remove('active');
     } else {
-      card.className = 'cabinet-card has-error';
-      statusBadge.className = 'status-badge error';
-      statusBadge.innerText = `❌ Расхождение (${diff})`;
-      ticketBlock.classList.add('active');
+      card.className = 'section-card has-error'; badge.className = 'status-badge error'; badge.innerText = `❌ Расхождение (${diff})`; tBlock.classList.add('active');
     }
   }
 
-  function resetTicketRows(index) {
-    const list = document.getElementById(`tickets-list-${index}`);
-    list.innerHTML = '';
-    addTicketRow(index, true);
+  function toggleSimple(id) {
+    const val = document.getElementById(`${id}-status`).value;
+    const card = document.getElementById(`card-${id}`);
+    const badge = document.getElementById(`status-${id}`);
+    const tBlock = document.getElementById(`tickets-${id}`);
+    if (val === 'error') { card.className = 'section-card has-error'; badge.className = 'status-badge error'; badge.innerText = '❌ Есть проблема'; tBlock.classList.add('active'); }
+    else { card.className = 'section-card is-ok'; badge.className = 'status-badge ok'; badge.innerText = '✅ ОК'; tBlock.classList.remove('active'); resetTicketRows(id); }
   }
 
-  function addTicketRow(index, isFirst = false) {
-    const list = document.getElementById(`tickets-list-${index}`);
-    const row = document.createElement('div');
-    row.className = 'ticket-row';
-    row.innerHTML = `
-      <input type="text" class="ticket-input" placeholder="Трек, документ LF или тикет" oninput="saveDraft(false)">
-      <button type="button" class="remove-ticket-btn" onclick="removeTicketRow(this, ${index})" title="Удалить">×</button>
-    `;
-    list.appendChild(row);
-    if (!isFirst) row.querySelector('.ticket-input').focus();
+  function resetTicketRows(id) { document.getElementById(`list-${id}`).innerHTML = ''; addTicketRow(id, true); }
+  function addTicketRow(id, isFirst = false) {
+    const row = document.createElement('div'); row.className = 'ticket-row';
+    row.innerHTML = `<input type="text" class="ticket-input" placeholder="Номер"><button type="button" class="remove-ticket-btn" onclick="this.parentElement.remove()">×</button>`;
+    document.getElementById(`list-${id}`).appendChild(row);
   }
+  function getTickets(id) { return Array.from(document.querySelectorAll(`#list-${id} .ticket-input`)).map(i=>i.value.trim()).filter(v=>v); }
 
-  function removeTicketRow(btn, index) {
-    const list = document.getElementById(`tickets-list-${index}`);
-    if (list.children.length > 1) {
-      btn.parentElement.remove();
-      saveDraft(false);
-    } else {
-      btn.parentElement.querySelector('.ticket-input').value = '';
-      saveDraft(false);
-    }
-  }
-
-  // --- ЛОГИКА ЧЕРНОВИКА ---
-  function getFormState() {
+  function saveDraft(showAlert) {
     const state = {
-      date: todayString, 
-      manager: document.getElementById('manager').value,
-      cabinets: []
+      date: todayString,
+      p1_lk: document.getElementById('p1-lk').value, p1_lf: document.getElementById('p1-lf').value, p1_t: getTickets('p1'),
+      p2_st: document.getElementById('p2-status').value, p2_t: getTickets('p2'),
+      p12_st: document.getElementById('p12-status').value, p12_t: getTickets('p12')
     };
-    cabinets.forEach((_, i) => {
-      const tickets = Array.from(document.querySelectorAll(`#tickets-list-${i} .ticket-input`)).map(inp => inp.value);
-      state.cabinets.push({
-        lk: document.getElementById(`lk-${i}`).value,
-        lf: document.getElementById(`lf-${i}`).value,
-        checkedBy: document.getElementById(`checkedBy-${i}`).value,
-        tickets: tickets
-      });
-    });
-    return state;
-  }
-
-  function saveDraft(showAlert = true) {
-    const state = getFormState();
-    localStorage.setItem('mp_draft', JSON.stringify(state));
-    if (showAlert) {
-      alert('💾 Черновик сохранен! Можете закрыть вкладку.');
-    }
+    localStorage.setItem('mp_draft_m1_v2', JSON.stringify(state));
+    if(showAlert) alert('Черновик сохранен');
   }
 
   function loadDraft() {
-    const saved = localStorage.getItem('mp_draft');
-    if (!saved) return;
-
-    try {
-      const state = JSON.parse(saved);
-      // Если черновик был сохранен ВЧЕРА - удаляем его и не восстанавливаем
-      if (state.date !== todayString) {
-        localStorage.removeItem('mp_draft');
-        return;
+    const s = JSON.parse(localStorage.getItem('mp_draft_m1_v2'));
+    if(!s || s.date !== todayString) return;
+    document.getElementById('p1-lk').value = s.p1_lk || ''; document.getElementById('p1-lf').value = s.p1_lf || '';
+    document.getElementById('p2-status').value = s.p2_st || 'ok'; document.getElementById('p12-status').value = s.p12_st || 'ok';
+    ['p1','p2','p12'].forEach(id => {
+      if(s[`${id}_t`] && s[`${id}_t`].length > 0) {
+        document.getElementById(`list-${id}`).innerHTML = '';
+        s[`${id}_t`].forEach(t => {
+          const row = document.createElement('div'); row.className = 'ticket-row';
+          row.innerHTML = `<input type="text" class="ticket-input" value="${t}"><button type="button" class="remove-ticket-btn" onclick="this.parentElement.remove()">×</button>`;
+          document.getElementById(`list-${id}`).appendChild(row);
+        });
       }
-
-      document.getElementById('manager').value = state.manager || '';
-      
-      state.cabinets.forEach((cab, i) => {
-        if (cab.lk) document.getElementById(`lk-${i}`).value = cab.lk;
-        if (cab.lf) document.getElementById(`lf-${i}`).value = cab.lf;
-        if (cab.checkedBy) document.getElementById(`checkedBy-${i}`).value = cab.checkedBy;
-        
-        if (cab.tickets && cab.tickets.some(t => t)) {
-          const list = document.getElementById(`tickets-list-${i}`);
-          list.innerHTML = ''; 
-          cab.tickets.forEach(t => {
-            const row = document.createElement('div');
-            row.className = 'ticket-row';
-            row.innerHTML = `
-              <input type="text" class="ticket-input" value="${t}" oninput="saveDraft(false)">
-              <button type="button" class="remove-ticket-btn" onclick="removeTicketRow(this, ${i})">×</button>
-            `;
-            list.appendChild(row);
-          });
-        }
-        calculateDiff(i);
-      });
-    } catch (e) {
-      console.error("Ошибка восстановления", e);
-    }
+    });
+    calcP1(); toggleSimple('p2'); toggleSimple('p12');
   }
 
-  // --- ОТПРАВКА ---
   function submitData() {
-    const manager = document.getElementById('manager').value;
-    if (!manager) {
-      alert("Выберите основного менеджера.");
-      return;
-    }
-
-    const resultData = [];
-    let hasErrors = false;
-    let checkedCount = 0;
-
-    cabinets.forEach((cab, i) => {
-      const lk = document.getElementById(`lk-${i}`).value;
-      const lf = document.getElementById(`lf-${i}`).value;
-      const card = document.getElementById(`card-${i}`);
-      const checkedBy = document.getElementById(`checkedBy-${i}`).value || manager;
-
-      if (lk === '' && lf === '') return; 
-      
-      if (lk === '' || lf === '') {
-        alert(`Кабинет ${cab}: заполните оба поля или оставьте оба пустыми.`);
-        hasErrors = true;
-        return;
-      }
-
-      const isError = card.classList.contains('has-error');
-      const tickets = Array.from(document.querySelectorAll(`#tickets-list-${i} .ticket-input`))
-        .map(inp => inp.value.trim()).filter(v => v !== '');
-
-      if (isError && tickets.length === 0) {
-        alert(`Кабинет ${cab} имеет расхождение. Укажите тикет!`);
-        hasErrors = true;
-        return;
-      }
-
-      checkedCount++;
-      resultData.push({
-        cabinet: cab,
-        lk_orders: parseInt(lk),
-        lf_orders: parseInt(lf),
-        checked_by: checkedBy,
-        deviation: isError,
-        tickets: isError ? tickets : []
-      });
+    const res = [];
+    // П.1
+    const p1T = getTickets('p1');
+    if(document.getElementById('card-p1').classList.contains('has-error') && p1T.length === 0) return alert('Укажите тикеты для П.1!');
+    res.push({ section: 'П.1 Сверка', status: document.getElementById('card-p1').classList.contains('has-error')?'error':'ok', tickets: p1T.join(', ') });
+    
+    // П.2.1 и П.12
+    ['p2', 'p12'].forEach(id => {
+      const st = document.getElementById(`${id}-status`).value;
+      const t = getTickets(id);
+      if(st === 'error' && t.length === 0) return alert(`Укажите тикеты для ${id.toUpperCase()}!`);
+      res.push({ section: id.toUpperCase(), status: st, tickets: t.join(', ') });
     });
 
-    if (hasErrors) return;
+    document.getElementById('submitBtn').disabled = true;
+    const url = "https://script.google.com/macros/s/AKfycbwdUBVe3U2I9VldYevjbF0ZPT2n6Xj9WjrJvvL5m6Q0V2ANp_RqYwbrg8AjWcvygDXG2w/exec";
 
-    if (checkedCount === 0) {
-      alert("Вы не заполнили ни одного кабинета.");
-      return;
-    }
-
-    // Блокируем кнопку, чтобы не нажали дважды
-    const btn = document.getElementById('submitBtn');
-    btn.disabled = true;
-    btn.innerText = "Отправка...";
-
-    // --- ОТПРАВКА В GOOGLE ТАБЛИЦУ ---
-    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwdUBVe3U2I9VldYevjbF0ZPT2n6Xj9WjrJvvL5m6Q0V2ANp_RqYwbrg8AjWcvygDXG2w/exec";
-
-    const sendPromises = resultData.map(row => {
-        const payload = {
-            date: todayString,
-            time: new Date().toLocaleTimeString('ru-RU'),
-            manager: manager,
-            cabinet: row.cabinet,
-            lk_orders: row.lk_orders,
-            lf_orders: row.lf_orders,
-            checked_by: row.checked_by,
-            deviation: row.deviation,
-            tickets: row.tickets.join(', ')
-        };
-
-        return fetch(GAS_WEB_APP_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: {
-                'Content-Type': 'text/plain;charset=utf-8'
-            },
-            body: JSON.stringify(payload)
-        });
+    Promise.all(res.map(r => fetch(url, {
+      method: 'POST', mode: 'no-cors', headers: {'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({ date: todayString, time: new Date().toLocaleTimeString('ru-RU'), manager: 'М1', cabinet: r.section, lk_orders: r.status==='ok'?0:1, lf_orders: 0, checked_by: 'М1', deviation: r.status==='error', tickets: r.tickets })
+    }))).then(() => {
+      localStorage.removeItem('mp_draft_m1_v2');
+      document.getElementById('successModal').classList.add('active');
+    }).catch(() => alert('Ошибка сети')).finally(() => {
+      document.getElementById('submitBtn').disabled = false;
     });
-
-    // Ждем, пока все строки отправятся
-    Promise.all(sendPromises)
-        .then(responses => {
-            localStorage.removeItem('mp_draft');
-            document.getElementById('successModal').classList.add('active');
-        })
-        .catch(error => {
-            console.error('Ошибка отправки:', error);
-            alert('Не удалось отправить данные. Проверьте интернет-соединение и попробуйте снова.');
-        })
-        .finally(() => {
-            btn.disabled = false;
-            btn.innerText = "Отправить данные";
-        });
-  }
-
-  function closeModal() {
-    location.reload(); 
   }
 
   window.onload = loadDraft;
 </script>
-
 </body>
 </html>
