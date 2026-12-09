@@ -19,11 +19,10 @@
   .manager-select { background: white; padding: 20px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
   .manager-select select { padding: 10px; font-size: 16px; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: bold; outline: none; }
   
-  /* Сетка кабинетов */
+  /* Сетка кабинетов (П.1 и П.2.1) */
   .cabinets-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
   @media (max-width: 768px) { .cabinets-grid { grid-template-columns: 1fr; } }
   
-  /* Карточка кабинета */
   .cabinet-card { background: white; padding: 20px; border-radius: 10px; border: 2px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02); transition: all 0.3s ease; position: relative; }
   .cabinet-card.has-error { border-color: var(--danger); background: #fef2f2; }
   .cabinet-card.is-ok { border-color: var(--success); background: #f0fdf4; }
@@ -41,7 +40,18 @@
   .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 15px; background: white; }
   .input-group input:focus, .input-group select:focus { border-color: var(--accent); outline: none; }
   
-  /* Тикеты внутри карточки */
+  /* Блок П.12 (Списком) */
+  .p12-card { background: white; padding: 20px; border-radius: 10px; border: 2px solid var(--border); transition: all 0.3s ease; }
+  .p12-title { font-weight: 700; color: var(--primary); margin-bottom: 15px; font-size: 16px; }
+  .p12-row { display: flex; align-items: flex-start; gap: 15px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+  .p12-row:last-child { border-bottom: none; }
+  .p12-label { flex: 1; font-weight: 600; font-size: 14px; padding-top: 8px; }
+  .p12-select { width: 200px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; background: white; }
+  .p12-ticket-block { display: none; flex: 1; }
+  .p12-ticket-block.active { display: block; }
+  .p12-ticket-block input { width: 100%; padding: 8px; border: 2px solid var(--danger); border-radius: 6px; font-size: 13px; }
+
+  /* Тикеты внутри карточек кабинетов */
   .ticket-field { display: none; margin-top: 10px; animation: fadeIn 0.3s; border-top: 1px solid #fecaca; padding-top: 12px; }
   .ticket-field.active { display: block; }
   .ticket-field > label { color: var(--danger); font-weight: 700; font-size: 12px; margin-bottom: 8px; display: block; }
@@ -52,12 +62,6 @@
   .remove-ticket-btn:hover { background: var(--danger); color: white; }
   .add-ticket-btn { margin-top: 4px; padding: 8px 14px; font-size: 13px; background: white; color: var(--danger); border: 1px dashed var(--danger); border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; }
   .add-ticket-btn:hover { background: #fee2e2; }
-
-  /* Отдельная карточка П.12 */
-  .section-card { background: white; padding: 20px; border-radius: 10px; border: 2px solid var(--border); transition: all 0.3s ease; margin-bottom: 20px; }
-  .section-card.has-error { border-color: var(--danger); background: #fef2f2; }
-  .section-card.is-ok { border-color: var(--success); background: #f0fdf4; }
-  .section-title { font-weight: 700; color: var(--primary); margin-bottom: 15px; display: flex; justify-content: space-between; }
 
   @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -91,22 +95,13 @@
   <div class="cabinets-grid" id="cabinetsGrid"></div>
 
   <h3 style="color: var(--primary); margin: 30px 0 15px; font-size: 18px;">П.12. Обращения правообладателей</h3>
-  <div class="section-card" id="card-p12">
-    <div class="section-title">Жалобы, блокировки, апелляции <span class="status-badge" id="status-p12"></span></div>
-    <div class="input-row">
-      <div class="input-group">
-        <label>Есть ли новые претензии?</label>
-        <select id="p12-status" onchange="toggleP12()">
-          <option value="ok">Нет, всё чисто</option>
-          <option value="error">Да, есть претензии</option>
-        </select>
-      </div>
+  <div class="p12-card">
+    <div class="p12-title">Проверьте наличие жалоб и блокировок по каждой площадке (FBS и FBO объединены)</div>
+    
+    <div id="p12-container">
+      <!-- Строки будут сгенерированы через JS -->
     </div>
-    <div class="ticket-field" id="tickets-p12">
-      <label>Укажите артикулы и номера тикетов/апелляций:</label>
-      <div class="tickets-list" id="list-p12"></div>
-      <button type="button" class="add-ticket-btn" onclick="addP12TicketRow()">+ Добавить ссылку</button>
-    </div>
+    
   </div>
 </div>
 
@@ -123,16 +118,27 @@
 </div>
 
 <script>
+  // Список кабинетов для П.1 и П.2.1
   const cabinets = [
     "A_O-YM-FBS", "TTA-YM-FBS", 
     "A_O-OZ-FBS", "TTA-OZ-FBS", "IGS-OZ-FBS", 
     "A_O-WB-FBS", "A_O-WB-FBW", "IGS-OZ-FBO"
   ];
 
+  // Список площадок для П.12 (схлопнутые FBS+FBO)
+  const p12Locations = [
+    { id: "AO-YM", label: "A_O — Яндекс.Маркет" },
+    { id: "TTA-YM", label: "TTA — Яндекс.Маркет" },
+    { id: "AO-OZ", label: "A_O — Ozon" },
+    { id: "TTA-OZ", label: "TTA — Ozon" },
+    { id: "IGS-OZ", label: "IGS — Ozon (FBS + FBO)" },
+    { id: "AO-WB", label: "A_O — Wildberries (FBS + FBW)" }
+  ];
+
   const todayString = new Date().toLocaleDateString('ru-RU');
   document.getElementById('currentDate').innerText = todayString;
   
-  // Генерация карточек кабинетов
+  // --- ГЕНЕРАЦИЯ КАБИНЕТОВ (П.1, П.2.1) ---
   const grid = document.getElementById('cabinetsGrid');
   cabinets.forEach((cab, index) => {
     const card = document.createElement('div');
@@ -183,15 +189,33 @@
     grid.appendChild(card);
     resetCabinetTicketRows(index);
     
-    // Автосохранение при любом изменении
     card.querySelectorAll('input, select').forEach(el => {
       el.addEventListener('input', () => saveDraft(false));
       el.addEventListener('change', () => saveDraft(false));
     });
   });
 
-  resetP12TicketRows();
-  
+  // --- ГЕНЕРАЦИЯ БЛОКА П.12 ---
+  const p12Container = document.getElementById('p12-container');
+  p12Locations.forEach(loc => {
+    const row = document.createElement('div');
+    row.className = 'p12-row';
+    row.innerHTML = `
+      <div class="p12-label">${loc.label}</div>
+      <select class="p12-select" id="p12-st-${loc.id}" onchange="toggleP12Loc('${loc.id}')">
+        <option value="ok">Проверено, ОК</option>
+        <option value="error">Есть претензии</option>
+      </select>
+      <div class="p12-ticket-block" id="p12-t-block-${loc.id}">
+        <input type="text" class="p12-ticket-input" id="p12-t-${loc.id}" placeholder="Артикул и тикет" oninput="saveDraft(false)">
+      </div>
+    `;
+    p12Container.appendChild(row);
+    
+    row.querySelector('select').addEventListener('change', () => saveDraft(false));
+  });
+
+  // --- ЛОГИКА КАБИНЕТОВ ---
   function calculateDiff(index) {
     const lk = document.getElementById(`lk-${index}`).value;
     const lf = document.getElementById(`lf-${index}`).value;
@@ -201,7 +225,6 @@
     const badge = document.getElementById(`status-${index}`);
     const tBlock = document.getElementById(`ticket-block-${index}`);
 
-    // Если цифры не введены, проверяем только статус FBS
     if (lk === '' && lf === '') {
       if (fbsStatus === 'error') {
         card.className = 'cabinet-card has-error';
@@ -216,7 +239,6 @@
       return;
     }
 
-    // Если введено только одно поле — ошибка
     if (lk === '' || lf === '') {
       card.className = 'cabinet-card has-error';
       badge.className = 'status-badge error';
@@ -225,12 +247,10 @@
       return;
     }
 
-    // Считаем расхождение
     const diff = Math.abs(parseInt(lk) - parseInt(lf));
     const base = Math.max(parseInt(lk), parseInt(lf), 1);
     const isDeviation = ((diff / base) * 100) > 0.1;
     
-    // Если есть расхождение цифр ИЛИ выбрана проблема с FBS
     if (isDeviation || fbsStatus === 'error') {
       card.className = 'cabinet-card has-error';
       badge.className = 'status-badge error';
@@ -245,19 +265,22 @@
     }
   }
 
-  function toggleP12() {
-    const val = document.getElementById('p12-status').value;
-    const card = document.getElementById('card-p12');
-    const badge = document.getElementById('status-p12');
-    const tBlock = document.getElementById('tickets-p12');
+  // --- ЛОГИКА П.12 ---
+  function toggleP12Loc(id) {
+    const val = document.getElementById(`p12-st-${id}`).value;
+    const block = document.getElementById(`p12-t-block-${id}`);
+    const input = document.getElementById(`p12-t-${id}`);
     if (val === 'error') {
-      card.className = 'section-card has-error'; badge.className = 'status-badge error'; badge.innerText = '❌ Есть претензии'; tBlock.classList.add('active');
+      block.classList.add('active');
+      input.required = true;
     } else {
-      card.className = 'section-card is-ok'; badge.className = 'status-badge ok'; badge.innerText = '✅ В норме'; tBlock.classList.remove('active'); resetP12TicketRows();
+      block.classList.remove('active');
+      input.required = false;
+      input.value = '';
     }
   }
 
-  // Тикеты внутри карточек кабинетов
+  // --- ТИКЕТЫ В КАБИНЕТАХ ---
   function resetCabinetTicketRows(index) {
     const list = document.getElementById(`tickets-list-${index}`);
     list.innerHTML = '';
@@ -270,22 +293,14 @@
   }
   function getCabinetTickets(index) { return Array.from(document.querySelectorAll(`#tickets-list-${index} .ticket-input`)).map(i=>i.value.trim()).filter(v=>v); }
 
-  // Тикеты в блоке П.12
-  function resetP12TicketRows() {
-    const list = document.getElementById('list-p12');
-    list.innerHTML = '';
-    addP12TicketRow();
-  }
-  function addP12TicketRow() {
-    const row = document.createElement('div'); row.className = 'ticket-row';
-    row.innerHTML = `<input type="text" class="ticket-input" placeholder="Артикул и тикет" oninput="saveDraft(false)"><button type="button" class="remove-ticket-btn" onclick="this.parentElement.remove()">×</button>`;
-    document.getElementById('list-p12').appendChild(row);
-  }
-  function getP12Tickets() { return Array.from(document.querySelectorAll('#list-p12 .ticket-input')).map(i=>i.value.trim()).filter(v=>v); }
-
   // --- ЧЕРНОВИК ---
   function saveDraft(showAlert) {
-    const state = { date: todayString, cabinets: [], p12_st: document.getElementById('p12-status').value, p12_t: getP12Tickets() };
+    const state = { 
+      date: todayString, 
+      cabinets: [], 
+      p12: {}
+    };
+    
     cabinets.forEach((_, i) => {
       state.cabinets.push({
         lk: document.getElementById(`lk-${i}`).value,
@@ -295,31 +310,40 @@
         tickets: getCabinetTickets(i)
       });
     });
-    localStorage.setItem('mp_draft_m1_v3', JSON.stringify(state));
+
+    p12Locations.forEach(loc => {
+      state.p12[loc.id] = {
+        st: document.getElementById(`p12-st-${loc.id}`).value,
+        t: document.getElementById(`p12-t-${loc.id}`).value
+      };
+    });
+
+    localStorage.setItem('mp_draft_m1_v4', JSON.stringify(state));
     if (showAlert) alert('💾 Черновик сохранен!');
   }
 
   function loadDraft() {
-    const saved = localStorage.getItem('mp_draft_m1_v3');
+    const saved = localStorage.getItem('mp_draft_m1_v4');
     if (!saved) return;
     const state = JSON.parse(saved);
     
     if (state.date !== todayString) {
-      localStorage.removeItem('mp_draft_m1_v3');
+      localStorage.removeItem('mp_draft_m1_v4');
       return;
     }
 
-    document.getElementById('p12-status').value = state.p12_st || 'ok';
-    if (state.p12_t && state.p12_t.length > 0) {
-      document.getElementById('list-p12').innerHTML = '';
-      state.p12_t.forEach(t => {
-        const row = document.createElement('div'); row.className = 'ticket-row';
-        row.innerHTML = `<input type="text" class="ticket-input" value="${t}" oninput="saveDraft(false)"><button type="button" class="remove-ticket-btn" onclick="this.parentElement.remove()">×</button>`;
-        document.getElementById('list-p12').appendChild(row);
+    // Восстановление П.12
+    if (state.p12) {
+      p12Locations.forEach(loc => {
+        if (state.p12[loc.id]) {
+          document.getElementById(`p12-st-${loc.id}`).value = state.p12[loc.id].st;
+          document.getElementById(`p12-t-${loc.id}`).value = state.p12[loc.id].t || '';
+          toggleP12Loc(loc.id);
+        }
       });
     }
-    toggleP12();
 
+    // Восстановление кабинетов
     state.cabinets.forEach((cab, i) => {
       if (cab.lk) document.getElementById(`lk-${i}`).value = cab.lk;
       if (cab.lf) document.getElementById(`lf-${i}`).value = cab.lf;
@@ -342,6 +366,7 @@
     const res = [];
     let hasErrors = false;
 
+    // Сбор данных по кабинетам (П.1 и П.2.1)
     cabinets.forEach((cab, i) => {
       const lk = document.getElementById(`lk-${i}`).value;
       const lf = document.getElementById(`lf-${i}`).value;
@@ -350,7 +375,6 @@
       const isError = document.getElementById(`card-${i}`).classList.contains('has-error');
       const tickets = getCabinetTickets(i);
 
-      // Если пусто и FBS в порядке — пропускаем
       if (lk === '' && lf === '' && fbs === 'ok') return; 
       
       if (isError && tickets.length === 0) {
@@ -369,16 +393,26 @@
       });
     });
 
-    const p12Status = document.getElementById('p12-status').value;
-    const p12Tickets = getP12Tickets();
-    if (p12Status === 'error' && p12Tickets.length === 0) {
-      alert('Укажите тикет для П.12 (Правообладатели)!');
-      hasErrors = true;
-      return;
-    }
-    if (p12Status === 'error' || p12Tickets.length > 0) {
-      res.push({ section: 'П.12 Правообладатели', status: p12Status, tickets: p12Tickets.join(', '), lk: 0, lf: 0, by: 'М1' });
-    }
+    // Сбор данных по П.12 (Правообладатели)
+    p12Locations.forEach(loc => {
+      const st = document.getElementById(`p12-st-${loc.id}`).value;
+      const t = document.getElementById(`p12-t-${loc.id}`).value.trim();
+      
+      if (st === 'error' && !t) {
+        alert(`Укажите артикул и тикет для П.12 (${loc.label})!`);
+        hasErrors = true;
+        return;
+      }
+      
+      // Если ОК, но нет никаких отметок — все равно отправляем, 
+      // чтобы подтвердить, что менеджер проверил этот кабинет.
+      res.push({
+        section: `П.12 Правообладатели (${loc.label})`,
+        status: st,
+        tickets: t,
+        lk: 0, lf: 0, by: 'М1'
+      });
+    });
 
     if (hasErrors) return;
     if (res.length === 0) return alert('Вы не заполнили ни одного пункта!');
@@ -402,7 +436,7 @@
         tickets: r.tickets 
       })
     }))).then(() => {
-      localStorage.removeItem('mp_draft_m1_v3');
+      localStorage.removeItem('mp_draft_m1_v4');
       document.getElementById('successModal').classList.add('active');
     }).catch(() => alert('Ошибка сети')).finally(() => {
       document.getElementById('submitBtn').disabled = false;
