@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Чек-лист М3 (FBO, Аналитика и Цены)</title>
+<style>
+  :root { --primary: #1e3a8a; --accent: #0ea5a4; --danger: #dc2626; --success: #16a34a; --bg: #f8fafc; --border: #e2e8f0; }
+  body { font-family: Arial, sans-serif; background: var(--bg); margin: 0; padding-bottom: 80px; color: #1e293b; }
+  .header { background: white; padding: 15px 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+  .header h1 { margin: 0; font-size: 20px; color: var(--primary); }
+  .draft-btn { background: white; border: 1px solid var(--accent); color: var(--accent); padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+  .container { max-width: 800px; margin: 30px auto; padding: 0 20px; }
+  .section-card { background: white; padding: 20px; border-radius: 10px; border: 2px solid var(--border); margin-bottom: 20px; }
+  .section-card.has-error { border-color: var(--danger); background: #fef2f2; }
+  .section-card.is-ok { border-color: var(--success); background: #f0fdf4; }
+  .section-title { font-weight: 700; color: var(--primary); margin-bottom: 15px; display: flex; justify-content: space-between; }
+  .status-badge { font-size: 12px; padding: 4px 8px; border-radius: 6px; font-weight: 700; display: none; }
+  .status-badge.ok { display: block; background: #dcfce7; color: var(--success); }
+  .status-badge.error { display: block; background: #fee2e2; color: var(--danger); }
+  .input-row { display: flex; gap: 15px; margin-bottom: 15px; }
+  .input-group { flex: 1; }
+  .input-group label { display: block; font-size: 13px; color: #64748b; margin-bottom: 6px; font-weight: 600; }
+  .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+  .ticket-field { display: none; margin-top: 10px; border-top: 1px solid #fecaca; padding-top: 12px; }
+  .ticket-field.active { display: block; }
+  .ticket-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .ticket-row input { flex: 1; padding: 10px; border: 2px solid var(--danger); border-radius: 6px; }
+  .remove-ticket-btn { width: 38px; border: 1px solid var(--danger); background: white; color: var(--danger); border-radius: 6px; cursor: pointer; font-weight: bold; }
+  .add-ticket-btn { padding: 8px; font-size: 13px; background: white; color: var(--danger); border: 1px dashed var(--danger); border-radius: 6px; cursor: pointer; width: 100%; margin-top: 4px;}
+  .submit-bar { position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 15px 40px; display: flex; justify-content: flex-end; gap: 20px; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+  .submit-btn { background: var(--accent); color: white; border: none; padding: 14px 32px; font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer; }
+  .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+  .modal.active { display: flex; }
+  .modal-content { background: white; padding: 30px; border-radius: 12px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Чек-лист М3 (FBO, Аналитика и Цены)</h1>
+  <div><span id="currentDate" style="margin-right: 20px; font-size: 14px; color: #64748b;"></span><button class="draft-btn" onclick="saveDraft(true)">💾 Сохранить</button></div>
+</div>
+
+<div class="container">
+  <!-- П.2.2 Отгрузка FBO -->
+  <div class="section-card" id="card-p22">
+    <div class="section-title">П.2.2. Отгрузка FBO (Поставки и лимиты) <span class="status-badge" id="status-p22"></span></div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Статус поставок FBO</label>
+        <select id="p22-status" onchange="toggleSimple('p22')">
+          <option value="ok">Всё ОК (Лимиты соблюдены, точность ≥ 95%)</option>
+          <option value="error">Есть проблемы с FBO</option>
+        </select>
+      </div>
+    </div>
+    <div class="ticket-field" id="tickets-p22">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Укажите номера заявок или тикетов:</label>
+      <div class="tickets-list" id="list-p22"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p22')">+ Добавить ссылку</button>
+    </div>
+  </div>
+
+  <!-- П.8 Индекс ошибок -->
+  <div class="section-card" id="card-p8">
+    <div class="section-title">П.8. Индекс ошибок <span class="status-badge" id="status-p8"></span></div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Текущее значение (если есть)</label>
+        <input type="number" id="p8-val" placeholder="%" oninput="toggleP8()">
+      </div>
+      <div class="input-group">
+        <label>Статус</label>
+        <select id="p8-status" onchange="toggleP8()">
+          <option value="ok">В норме</option>
+          <option value="error">Всплеск (эскалация)</option>
+        </select>
+      </div>
+    </div>
+    <div class="ticket-field" id="tickets-p8">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Причина и тикет:</label>
+      <div class="tickets-list" id="list-p8"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p8')">+ Добавить ссылку</button>
+    </div>
+  </div>
+
+  <!-- П.9 Экономика -->
+  <div class="section-card" id="card-p9">
+    <div class="section-title">П.9. Экономика магазина <span class="status-badge" id="status-p9"></span></div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Всплески по статьям расходов?</label>
+        <select id="p9-status" onchange="toggleSimple('p9')">
+          <option value="ok">Нет, всё штатно</option>
+          <option value="error">Да, есть аномалии</option>
+        </select>
+      </div>
+    </div>
+    <div class="ticket-field" id="tickets-p9">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Укажите статью и тикет:</label>
+      <div class="tickets-list" id="list-p9"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p9')">+ Добавить ссылку</button>
+    </div>
+  </div>
+
+  <!-- П.10 Товары в продаже -->
+  <div class="section-card" id="card-p10">
+    <div class="section-title">П.10. Товары в продаже <span class="status-badge" id="status-p10"></span></div>
+    <div class="input-row">
+      <div class="input-group"><label>Всего товаров</label><input type="number" id="p10-total" oninput="toggleP10()"></div>
+      <div class="input-group"><label>В продаже</label><input type="number" id="p10-active" oninput="toggleP10()"></div>
+    </div>
+    <div class="ticket-field" id="tickets-p10">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Причина падения и тикет:</label>
+      <div class="tickets-list" id="list-p10"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p10')">+ Добавить ссылку</button>
+    </div>
+  </div>
+
+  <!-- П.11 Карантин цен -->
+  <div class="section-card" id="card-p11">
+    <div class="section-title">П.11. Карантин цен <span class="status-badge" id="status-p11"></span></div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Есть блокировки?</label>
+        <select id="p11-status" onchange="toggleSimple('p11')">
+          <option value="ok">Нет, всё чисто</option>
+          <option value="error">Да, есть заблокированные</option>
+        </select>
+      </div>
+    </div>
+    <div class="ticket-field" id="tickets-p11">
+      <label style="color:var(--danger); font-size:12px; font-weight:bold; margin-bottom:5px; display:block;">Укажите SKU и тикеты:</label>
+      <div class="tickets-list" id="list-p11"></div>
+      <button type="button" class="add-ticket-btn" onclick="addTicketRow('p11')">+ Добавить ссылку</button>
+    </div>
+  </div>
+</div>
+
+<div class="submit-bar">
+  <button type="button" class="submit-btn" id="submitBtn" onclick="submitData()">Отправить данные</button>
+</div>
+
+<div class="modal" id="successModal">
+  <div class="modal-content">
+    <h2 style="color:var(--success);">✅ Данные отправлены!</h2>
+    <button onclick="location.reload()" style="margin-top: 20px; padding: 10px 20px;">Очистить и закрыть</button>
+  </div>
+</div>
+
+<script>
+  const todayString = new Date().toLocaleDateString('ru-RU');
+  document.getElementById('currentDate').innerText = todayString;
+  ['p22', 'p8', 'p9', 'p10', 'p11'].forEach(id => resetTicketRows(id));
+
+  function toggleSimple(id) {
+    const val = document.getElementById(`${id}-status`).value;
+    const card = document.getElementById(`card-${id}`);
+    const badge = document.getElementById(`status-${id}`);
+    const tBlock = document.getElementById(`tickets-${id}`);
+    if (val === 'error') { card.className = 'section-card has-error'; badge.className = 'status-badge error'; badge.innerText = '❌ Проблема'; tBlock.classList.add('active'); }
+    else { card.className = 'section-card is-ok'; badge.className = 'status-badge ok'; badge.innerText = '✅ ОК'; tBlock.classList.remove('active'); resetTicketRows(id); }
+  }
+
+  function toggleP8() { toggleSimple('p8'); }
+  function toggleP10() {
+    const total = document.getElementById('p10-total').value;
+    const active = document.getElementById('p10-active').value;
+    if(total === '' || active === '') return;
+    // Если активных меньше 90% от общего числа, считаем проблемой
+    if (parseInt(active) < parseInt(total) * 0.9) {
+      document.getElementById('p10-status').value = 'error'; // Принудительно
+      document.getElementById('card-p10').className = 'section-card has-error'; 
+      document.getElementById('status-p10').className = 'status-badge error'; 
+      document.getElementById('status-p10').innerText = '❌ Падение продаж'; 
+      document.getElementById('tickets-p10').classList.add('active');
+    } else {
+      document.getElementById('card-p10').className = 'section-card is-ok'; 
+      document.getElementById('status-p10').className = 'status-badge ok'; 
+      document.getElementById('status-p10').innerText = '✅ ОК'; 
+      document.getElementById('tickets-p10').classList.remove('active');
+    }
+  }
+
+  function resetTicketRows(id) { document.getElementById(`list-${id}`).innerHTML = ''; addTicketRow(id, true); }
+  function addTicketRow(id) {
+    const row = document.createElement('div'); row.className = 'ticket-row';
+    row.innerHTML = `<input type="text" class="ticket-input" placeholder="Номер/Тикет"><button type="button" class="remove-ticket-btn" onclick="this.parentElement.remove()">×</button>`;
+    document.getElementById(`list-${id}`).appendChild(row);
+  }
+  function getTickets(id) { return Array.from(document.querySelectorAll(`#list-${id} .ticket-input`)).map(i=>i.value.trim()).filter(v=>v); }
+
+  function saveDraft(showAlert) {
+    const state = { date: todayString };
+    ['p22', 'p9', 'p11'].forEach(id => state[`${id}_st`] = document.getElementById(`${id}-status`).value);
+    state.p8_st = document.getElementById('p8-status').value; state.p8_val = document.getElementById('p8-val').value;
+    state.p10_total = document.getElementById('p10-total').value; state.p10_active = document.getElementById('p10-active').value;
+    ['p22', 'p8', 'p9', 'p10', 'p11'].forEach(id => state[`${id}_t`] = getTickets(id));
+    localStorage.setItem('mp_draft_m3', JSON.stringify(state));
+    if(showAlert) alert('Черновик сохранен');
+  }
+
+  function loadDraft() {
+    const s = JSON.parse(localStorage.getItem('mp_draft_m3'));
+    if(!s || s.date !== todayString) return;
+    ['p22', 'p9', 'p11'].forEach(id => { if(s[`${id}_st`]) document.getElementById(`${id}-status`).value = s[`${id}_st`]; });
+    if(s.p8_st) document.getElementById('p8-status').value = s.p8_st;
+    if(s.p8_val) document.getElementById('p8-val').value = s.p8_val;
+    if(s.p10_total) document.getElementById('p10-total').value = s.p10_total;
+    if(s.p10_active) document.getElementById('p10-active').value = s.p10_active;
+
+    ['p22', 'p8', 'p9', 'p10', 'p11'].forEach(id => {
+      if(s[`${id}_t`] && s[`${id}_t`].length > 0) {
+        document.getElementById(`list-${id}`).innerHTML = '';
+        s[`${id}_t`].forEach(t => {
+          const row = document.createElement('div'); row.className = 'ticket-row';
+          row.innerHTML = `<input type="text" class="ticket-input" value="${t}"><button type="button" class="remove-ticket-btn" onclick="this.parentElement.remove()">×</button>`;
+          document.getElementById(`list-${id}`).appendChild(row);
+        });
+      }
+    });
+    toggleSimple('p22'); toggleP8(); toggleSimple('p9'); toggleP10(); toggleSimple('p11');
+  }
+
+  function submitData() {
+    const res = [];
+    ['p22', 'p8', 'p9', 'p10', 'p11'].forEach(id => {
+      let st = id === 'p8' ? document.getElementById('p8-status').value : (id === 'p10' ? (document.getElementById('card-p10').classList.contains('has-error')?'error':'ok') : document.getElementById(`${id}-status`).value);
+      const t = getTickets(id);
+      if(st === 'error' && t.length === 0) return alert(`Укажите тикеты для ${id.toUpperCase()}!`);
+      res.push({ section: id.toUpperCase(), status: st, tickets: t.join(', ') });
+    });
+
+    document.getElementById('submitBtn').disabled = true;
+    const url = "https://script.google.com/macros/s/AKfycbwdUBVe3U2I9VldYevjbF0ZPT2n6Xj9WjrJvvL5m6Q0V2ANp_RqYwbrg8AjWcvygDXG2w/exec";
+
+    Promise.all(res.map(r => fetch(url, {
+      method: 'POST', mode: 'no-cors', headers: {'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({ date: todayString, time: new Date().toLocaleTimeString('ru-RU'), manager: 'М3', cabinet: r.section, lk_orders: r.status==='ok'?0:1, lf_orders: 0, checked_by: 'М3', deviation: r.status==='error', tickets: r.tickets })
+    }))).then(() => {
+      localStorage.removeItem('mp_draft_m3');
+      document.getElementById('successModal').classList.add('active');
+    }).catch(() => alert('Ошибка сети')).finally(() => {
+      document.getElementById('submitBtn').disabled = false;
+    });
+  }
+
+  window.onload = loadDraft;
+</script>
+</body>
+</html>
